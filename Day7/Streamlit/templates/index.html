@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ML Prediction System</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <h1>ML Classification System</h1>
+        <p>Breast Cancer Prediction Dashboard</p>
+    </header>
+
+    <section class="card">
+
+        <h2>Patient Measurements</h2>
+
+        <form id="predictionForm">
+
+            <label for="model">Select Machine Learning Model</label>
+
+            <select id="model" name="model">
+                {% for model in models %}
+                    <option value="{{ model }}">{{ model }}</option>
+                {% endfor %}
+            </select>
+
+            <div class="input-grid">
+
+                {% for feature in features %}
+
+                <div class="input-group">
+
+                    <label for="feature_{{ loop.index0 }}">
+                        {{ feature }}
+                    </label>
+
+                    <input
+                        type="number"
+                        step="any"
+                        id="feature_{{ loop.index0 }}"
+                        name="{{ feature }}"
+                        value="{{ '%.5f'|format(defaults[loop.index0]) }}"
+                        required
+                    >
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+            <button type="submit" id="predictBtn">
+                Predict Result
+            </button>
+
+        </form>
+
+    </section>
+
+    <section class="card result-card" id="resultSection"
+             style="display:none;">
+
+        <h2>Prediction Result</h2>
+
+        <div id="predictionResult"></div>
+
+        <h3>Model Comparison</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Model</th>
+                    <th>Prediction</th>
+                </tr>
+            </thead>
+
+            <tbody id="comparisonBody"></tbody>
+        </table>
+
+    </section>
+
+    <footer>
+        <p>Machine Learning Project | Flask REST API</p>
+        <p>Educational demonstration only, not a medical diagnostic tool.</p>
+    </footer>
+
+</div>
+
+<script>
+
+document.getElementById("predictionForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const button = document.getElementById("predictBtn");
+
+    button.disabled = true;
+    button.innerText = "Predicting...";
+
+    const features = {};
+
+    {% for feature in features %}
+        features[{{ feature|tojson }}] =
+            Number(document.getElementById(
+                "feature_{{ loop.index0 }}"
+            ).value);
+    {% endfor %}
+
+    const model = document.getElementById("model").value;
+
+    try {
+
+        const response = await fetch("/api/predict", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                model: model,
+                features: features
+            })
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Prediction failed");
+        }
+
+        document.getElementById("resultSection")
+            .style.display = "block";
+
+        const predictionBox =
+            document.getElementById("predictionResult");
+
+        predictionBox.className =
+            result.prediction === "benign"
+            ? "prediction benign"
+            : "prediction malignant";
+
+        predictionBox.innerText =
+            "Selected Model: " + result.selected_model +
+            " | Prediction: " + result.prediction.toUpperCase();
+
+        const tbody =
+            document.getElementById("comparisonBody");
+
+        tbody.innerHTML = "";
+
+        for (const [name, prediction] of
+             Object.entries(result.all_model_predictions)) {
+
+            const row = document.createElement("tr");
+
+            const modelCell = document.createElement("td");
+            modelCell.textContent = name;
+
+            const predictionCell = document.createElement("td");
+            predictionCell.textContent = prediction;
+
+            row.appendChild(modelCell);
+            row.appendChild(predictionCell);
+
+            tbody.appendChild(row);
+        }
+
+    } catch (error) {
+
+        alert(error.message);
+
+    } finally {
+
+        button.disabled = false;
+        button.innerText = "Predict Result";
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
