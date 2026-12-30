@@ -1,0 +1,18 @@
+
+# Core Python libraries
+requests
+pandas
+numpy
+pillow
+pypdf
+
+# Data visualization
+matplotlib
+seaborn
+
+# YOLO object detection
+ultralytics
+
+# Hugging Face image classification
+transformers
+torch
